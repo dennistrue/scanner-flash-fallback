@@ -11,7 +11,7 @@ npm run build
 npm run dev
 ```
 
-The scanner-identification, reset and flash paths come from the public Simplewire updater delivered with Sites build 21. Scanner 5.4 / DSP220 skips automatic Fuse Finder module detection and ignores prior results without erasing them.
+The scanner-identification, reset and flash paths come from the public Simplewire updater delivered with Sites build 21. Scanner 5.4.1 shows Core or Flex next to the firmware version in the same position on every screen. It retains DSP220, skips automatic Fuse Finder module detection and ignores prior results without erasing them.
 The current production layout receives the early power hold bootloader, application and initial OTA data. A recognized legacy layout receives all five files. Earlier firmware files remain available at their versioned URLs. Scanner identification, firmware download checks and flash readback checks run in the browser.
 
 ## Publish an approved release

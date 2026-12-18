@@ -20,13 +20,13 @@ export type ReleaseManifest = {
   payloads: Record<PayloadName, PayloadSpec>;
 };
 
-export const RELEASE_ID = "scanner-5.4-20261218";
-export const APP_SHA = "4785b4aa46b90feb38a1ba949228090fd9d3525048a46059da6f1dcdd75fc172";
+export const RELEASE_ID = "scanner-5.4.1-20261218";
+export const APP_SHA = "c64f92acda0958ec57c20376ef40863b55afb608e87e6cbf78a94adefabcf99d";
 
-// 5.4 relies on early power hold before the application starts, even on an
+// 5.4.1 relies on early power hold before the application starts, even on an
 // existing production partition table. Pin the boot image alongside the app.
 const BOOTLOADER_SHA = "67c04cade4ceab3bffd484fbeeb119fc46e285e55461fa77626a031653812ae9";
-export const RELEASE_BASE = "./firmware/5.4";
+export const RELEASE_BASE = "./firmware/5.4.1";
 
 export async function sha256(data: Uint8Array): Promise<string> {
   const buffer = new ArrayBuffer(data.byteLength);

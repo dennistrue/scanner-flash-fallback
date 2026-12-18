@@ -568,8 +568,8 @@ export function ScannerFlasher({ advanced = false }: { advanced?: boolean }) {
         </header>
 
         <section className="internal-release-note" aria-label="About this update">
-          <strong>Fuse Finder module check disabled</strong>
-          <p>The scanner skips the automatic check and ignores earlier results. Fuse Finder still requires the hardware module. Press ON/OFF once to open the menu.</p>
+          <strong>New in 5.4.1</strong>
+          <p>Every screen now shows Core or Flex next to the firmware version in the same place. The automatic module check stays off. Fuse Finder still requires the hardware module.</p>
         </section>
 
         <div className={`status-panel status-${status.stage}`} role="status" aria-live="polite">

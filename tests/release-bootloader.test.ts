@@ -3,13 +3,13 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { fetchPayloads, loadManifest, RELEASE_BASE } from "../lib/release";
-import current from "../public/firmware/5.4/manifest.json";
+import current from "../public/firmware/5.4.1/manifest.json";
 import old from "../public/firmware/ep17/manifest.json";
 
 const bootHash = "67c04cade4ceab3bffd484fbeeb119fc46e285e55461fa77626a031653812ae9";
 const publicFiles = new URL("../public/", import.meta.url);
 
-test("public 5.4 downloads the verified early-power bootloader on both layouts", async (t) => {
+test("public 5.4.1 downloads the verified early-power bootloader on both layouts", async (t) => {
   t.mock.method(globalThis, "fetch", async (path: string) => {
     assert.ok(path.startsWith(RELEASE_BASE + "/"));
     return new Response(new Uint8Array(await readFile(new URL(path, publicFiles))));
@@ -32,7 +32,7 @@ test("public 5.4 downloads the verified early-power bootloader on both layouts",
   }
 });
 
-test("5.4 refuses a missing or old bootloader and corrupted boot bytes before writing", async (t) => {
+test("5.4.1 refuses a missing or old bootloader and corrupted boot bytes before writing", async (t) => {
   let response = () => Response.json(current);
   t.mock.method(globalThis, "fetch", async () => response());
   for (const candidate of [old, { ...current, payloads: { ...current.payloads, app: old.payloads.app } }]) {
