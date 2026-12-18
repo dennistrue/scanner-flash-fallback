@@ -16,9 +16,7 @@ import {
 } from "@/lib/scanner-layout";
 import {
   loadManifest,
-  loadPayload,
-  type PayloadName,
-  type PayloadSpec,
+  fetchPayloads,
   type ReleaseManifest,
 } from "@/lib/release";
 import {
@@ -47,13 +45,6 @@ type Status = {
   title: string;
   detail: string;
   accessIssue?: SerialAccessIssue;
-};
-
-type LoadedPayload = {
-  name: PayloadName;
-  spec: PayloadSpec;
-  data: Uint8Array;
-  address: number;
 };
 
 type DiagnosticWriter = (message: string, level?: DiagnosticLevel) => void;
@@ -87,16 +78,6 @@ function browserFamily() {
   if (/Edg\//u.test(userAgent)) return "edge";
   if (/Chrome\//u.test(userAgent)) return "chrome";
   return "other";
-}
-
-function payloadAddresses(): Record<PayloadName, number> {
-  return {
-    bootloader: 0x1000,
-    partitionTable: 0x8000,
-    app: 0x10000,
-    otaData: 0x610000,
-    storage: 0x612000,
-  };
 }
 
 async function inspectScanner(
@@ -147,31 +128,6 @@ async function inspectScanner(
   const layout = classifyScannerLayout(partitions, descriptors);
   diagnostic?.(`Scanner layout classified as ${layout}.`);
   return { layout, partitions };
-}
-
-async function fetchPayloads(
-  manifest: ReleaseManifest,
-  layout: LayoutKind,
-  onProgress: (value: number) => void,
-  diagnostic?: DiagnosticWriter,
-): Promise<LoadedPayload[]> {
-  const names: PayloadName[] =
-    layout === "production"
-      ? ["app", "otaData"]
-      : ["bootloader", "partitionTable", "app", "otaData", "storage"];
-  const addresses = payloadAddresses();
-  const loaded: LoadedPayload[] = [];
-
-  for (let index = 0; index < names.length; index += 1) {
-    const name = names[index];
-    const spec = manifest.payloads[name];
-    diagnostic?.(`Downloading ${spec.file} (${spec.size} bytes).`);
-    const data = await loadPayload(spec);
-    loaded.push({ name, spec, data, address: addresses[name] });
-    diagnostic?.(`Downloaded and SHA-256 verified ${spec.file}; target 0x${addresses[name].toString(16)}.`);
-    onProgress(18 + Math.round(((index + 1) / names.length) * 12));
-  }
-  return loaded;
 }
 
 export function ScannerFlasher({ advanced = false }: { advanced?: boolean }) {
@@ -612,8 +568,8 @@ export function ScannerFlasher({ advanced = false }: { advanced?: boolean }) {
         </header>
 
         <section className="internal-release-note" aria-label="About this update">
-          <strong>Fuse Finder scale and peak</strong>
-          <p>Displayed strength uses a factor of 3.1. Clear resets the scale to 100 and keeps the peak marker.</p>
+          <strong>Fuse Finder module check disabled</strong>
+          <p>The scanner skips the automatic check and ignores earlier results. Fuse Finder still requires the hardware module. Press ON/OFF once to open the menu.</p>
         </section>
 
         <div className={`status-panel status-${status.stage}`} role="status" aria-live="polite">

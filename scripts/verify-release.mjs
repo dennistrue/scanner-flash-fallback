@@ -2,22 +2,51 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
-const root = new URL("../", import.meta.url);
-const code = await readFile(new URL("lib/release.ts", root), "utf8");
-const releasePath = code.match(/\}firmware\/([a-z0-9_-]+)\/`/u)?.[1];
-assert.ok(releasePath, "The browser release directory must be pinned.");
-const firmware = new URL(`public/firmware/${releasePath}/`, root);
-const manifest = JSON.parse(await readFile(new URL("manifest.json", firmware), "utf8"));
-assert.equal(manifest.status, "release");
+const code = await readFile(new URL("../lib/release.ts", import.meta.url), "utf8");
+assert.ok(code.includes('RELEASE_BASE = "./firmware/5.4"'));
+const root = new URL("../public/firmware/5.4/", import.meta.url);
+const manifest = JSON.parse(await readFile(new URL("manifest.json", root), "utf8"));
+
+assert.ok(code.includes('RELEASE_ID = "' + manifest.releaseId + '"'));
+assert.ok(code.includes('APP_SHA = "' + manifest.payloads.app.sha256 + '"'));
+assert.ok(code.includes('BOOTLOADER_SHA = "' + manifest.payloads.bootloader.sha256 + '"'));
 assert.equal(manifest.schema, 1);
-assert.equal(manifest.releaseId, code.match(/RELEASE_ID = "([^"]+)"/u)?.[1]);
-assert.equal(manifest.payloads.app.sha256, code.match(/APP_SHA = "([a-f0-9]+)"/u)?.[1]);
-assert.deepEqual(Object.keys(manifest.payloads).sort(), ["app", "bootloader", "otaData", "partitionTable", "storage"]);
-for (const [role, spec] of Object.entries(manifest.payloads)) {
+assert.equal(manifest.releaseId, "scanner-5.4-20261218");
+assert.equal(manifest.releaseLabel, "Scanner 5.4");
+assert.equal(manifest.status, "release");
+assert.equal(manifest.espVisibleVersion, "5.4");
+assert.equal(manifest.dsp.version, 220);
+assert.equal(manifest.dsp.encrypted, true);
+assert.equal(manifest.dsp.sha256, "f3fd7759f952a69c31ec7f03cebe94dbf91c8053bc1a3b7ab0ebc1d979c84f95");
+assert.equal(manifest.dsp.crc, "0xa4d8d465");
+// Scanner 5.4 app and the four verified EP42 migration files.
+const expectedHashes = {
+  app: "4785b4aa46b90feb38a1ba949228090fd9d3525048a46059da6f1dcdd75fc172",
+  bootloader: "67c04cade4ceab3bffd484fbeeb119fc46e285e55461fa77626a031653812ae9",
+  partitionTable: "fe3e8296a3d06e0680e6fc2d66bd3115dcef33c9b583d230518f8ee084a379a0",
+  otaData: "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f",
+  storage: "68087ea5d6bd694c1d5baef12a79eaab2bed049dea9bbbb9c57e2a474cfd68ae",
+};
+assert.deepEqual(Object.keys(manifest.payloads).sort(), Object.keys(expectedHashes).sort());
+
+for (const [name, spec] of Object.entries(manifest.payloads)) {
+  assert.equal(spec.sha256, expectedHashes[name], `${name} release identity`);
   assert.match(spec.file, /^[a-z0-9_-]+\.bin$/u);
-  const data = await readFile(new URL(spec.file, firmware));
-  assert.equal(data.length, spec.size, `${role} size`);
-  assert.equal(createHash("sha256").update(data).digest("hex"), spec.sha256, `${role} SHA-256`);
-  assert.equal(createHash("md5").update(data).digest("hex"), spec.md5, `${role} MD5`);
+  const bytes = await readFile(new URL(spec.file, root));
+  if (name === "app") {
+    assert.equal(bytes.subarray(0x30, 0x34).toString("ascii"), "5.4\0");
+    assert.equal(bytes.subarray(0x50, 0x57).toString("ascii"), "readv2\0");
+    assert.ok(bytes.length <= 0x200000);
+    assert.equal(bytes.includes(Buffer.from("ffmod_v1")), false);
+    assert.equal(bytes.includes(Buffer.from("FF_MODULE check disabled")), true);
+    assert.equal(bytes.includes(Buffer.from("FF_MODULE retest_queued")), false);
+    // Location of the encrypted DSP220 image in this pinned ESP build.
+    const dsp = bytes.subarray(141924, 141924 + 45056);
+    assert.equal(createHash("sha256").update(dsp).digest("hex"), manifest.dsp.sha256);
+  }
+  assert.equal(bytes.length, spec.size, `${name} size`);
+  assert.equal(createHash("sha256").update(bytes).digest("hex"), spec.sha256, `${name} sha256`);
+  assert.equal(createHash("md5").update(bytes).digest("hex"), spec.md5, `${name} md5`);
 }
-console.log(`Verified ${manifest.espVisibleVersion}, DSP ${manifest.dsp.version}, and all five firmware files.`);
+
+console.log(`Verified ${Object.keys(manifest.payloads).length} pinned scanner payloads.`);
